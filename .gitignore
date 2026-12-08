@@ -1,0 +1,14 @@
+.build/
+*.o
+*.d
+DerivedData/
+AURA.app/
+*.xcodeproj
+*.xcworkspace
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.mobileprovision
