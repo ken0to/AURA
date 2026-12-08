@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA</title>
+  <link rel="stylesheet" href="/ui/styles/aura.css" />
+</head>
+<body data-mode="cinematic">
+  <div id="aura-root" class="aura-root">
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 1: CINEMATIC BACKGROUND ENGINE (TRANSPARENT FOR LIVE VIDEO)   -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="bg-stage" class="bg-stage" aria-hidden="true">
+      <div id="bg-parallax" class="bg-parallax">
+        <div class="bg-base-fill"></div>
+        <img id="bg-img-a" class="bg-media bg-image" alt="" />
+        <img id="bg-img-b" class="bg-media bg-image" alt="" />
+        <video id="bg-video" class="bg-media bg-video" autoplay loop muted playsinline></video>
+      </div>
+
+      <!-- Subtle floating ambient light motes for non-video fallback depth -->
+      <canvas id="bg-particles" class="bg-particles"></canvas>
+
+      <!-- Atmospheric palette lighting washes -->
+      <div class="bg-atmosphere">
+        <div class="atmo-orb atmo-orb-1"></div>
+        <div class="atmo-orb atmo-orb-2"></div>
+        <div class="atmo-orb atmo-orb-3"></div>
+      </div>
+
+      <!-- Adaptive contrast scrim & studio vignette (never blurs live video!) -->
+      <div id="bg-dimmer" class="bg-dimmer"></div>
+      <div class="bg-vignette"></div>
+
+      <!-- Optional subtle film grain -->
+      <div id="bg-grain" class="bg-grain"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 2: ANIMATED WEBGL AMBIENT EDGE LIGHTING (BLUE/CYAN + ACCENT)  -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <canvas id="edge-lighting-canvas" class="edge-lighting-canvas" aria-hidden="true"></canvas>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 3: TOP STATUS BAR (SUBTLE, AUTO-FADES WHEN IDLE)              -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <header id="top-bar" class="top-bar">
+      <div id="connection-pill" class="glass-pill connection-pill" role="button" tabindex="0" title="YouTube Music Connection & Setup">
+        <span id="conn-dot" class="conn-dot"></span>
+        <span id="conn-label" class="conn-label">Restoring YouTube Music…</span>
+      </div>
+
+      <div class="top-right-actions">
+        <button id="preview-badge-btn" class="glass-pill preview-badge hidden" title="Exit Showcase Preview">
+          <span class="preview-dot"></span>
+          <span>Showcase Preview</span>
+          <span class="preview-exit">×</span>
+        </button>
+
+        <button id="bg-source-pill" class="glass-pill bg-source-pill" title="Customize Visuals & Background">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <span id="bg-source-text">Ambient Atmosphere</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 4: REFINED TALL CONDENSED CLOCK (UPPER CENTER, 15-25% SMALLER)-->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <section id="clock-hero" class="clock-hero" aria-label="Clock">
+      <div id="clock-date" class="clock-date">MONDAY, DECEMBER 7</div>
+      <div id="clock-time" class="clock-time">21:25</div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 5: SPATIAL 3D PERSPECTIVE PLAYLIST (LEFT SIDE)                -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <aside id="queue-stage" class="queue-stage" aria-label="Spatial Playback Queue">
+      <div id="queue-panel" class="queue-panel">
+        <div class="queue-header">
+          <span class="queue-eyebrow">UP NEXT</span>
+          <span id="queue-count" class="queue-count"></span>
+        </div>
+        <div id="queue-scroll" class="queue-scroll">
+          <div id="queue-list" class="queue-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 6: CENTRAL SPHERICAL ANIMATED LYRICS + LUMINOUS LOADING CARD  -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <main id="cinematic-center" class="cinematic-center" aria-label="Spherical Lyrics & Artwork Stage">
+      <!-- Real-time WebGL Spherical Typography Canvas -->
+      <div id="spherical-lyrics-stage" class="spherical-lyrics-stage">
+        <canvas id="spherical-lyrics-canvas" class="spherical-lyrics-canvas"></canvas>
+      </div>
+
+      <!-- Luminous Animated Album Artwork Loading & Instrumental Card -->
+      <div id="artwork-aura-card" class="artwork-aura-card hidden">
+        <div class="aura-glow-bloom"></div>
+        <div class="aura-border-ring">
+          <div class="aura-card-inner">
+            <div class="aura-art-wrap">
+              <img id="aura-card-art" class="aura-card-art" alt="" />
+              <div id="aura-card-ph" class="aura-card-ph">♪</div>
+            </div>
+            <div class="aura-card-meta">
+              <div id="aura-card-title" class="aura-card-title"></div>
+              <div id="aura-card-artist" class="aura-card-artist"></div>
+              <div id="aura-card-status" class="aura-card-status"></div>
+            </div>
+            <button id="aura-retry-btn" class="aura-btn aura-btn-primary aura-retry-btn hidden">Retry Track</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean Minimal Initializing / Sign-In State (NEVER displays unrelated artist!) -->
+      <div id="empty-state" class="empty-state hidden">
+        <div class="empty-card glass-surface">
+          <div id="empty-pulse-ring" class="empty-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <h2 id="empty-title" class="empty-title">YouTube Music Ready</h2>
+          <p id="empty-desc" class="empty-desc">
+            Open your Library to play Liked Songs, Playlists, or Search directly inside AURA.
+          </p>
+          <div class="empty-actions">
+            <button id="empty-library-btn" class="aura-btn aura-btn-primary">Open Library &amp; Search</button>
+            <button id="empty-setup-btn" class="aura-btn aura-btn-ghost">Studio Settings</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 7: DEDICATED 3D COVER FLOW MODE (SEPARATE FROM LYRICS!)       -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <section id="coverflow-stage" class="coverflow-stage" aria-label="3D Album Cover Flow">
+      <div id="coverflow-track" class="coverflow-track"></div>
+      <div id="coverflow-dots" class="coverflow-dots"></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 8: REAL AUDIO-REACTIVE VISUALIZER STAGE                       -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <section id="visualizer-stage" class="mode-stage visualizer-stage" aria-label="Audio Visualizer">
+      <canvas id="visualizer-canvas" class="visualizer-canvas"></canvas>
+      <div class="visualizer-center-meta">
+        <div class="viz-art-wrap glass-surface">
+          <img id="viz-art" class="viz-art" alt="" />
+        </div>
+        <div id="viz-title" class="viz-title"></div>
+        <div id="viz-artist" class="viz-artist"></div>
+        <div id="viz-audio-banner" class="viz-audio-banner glass-pill">
+          <span id="viz-audio-dot" class="conn-dot"></span>
+          <span id="viz-audio-text">Audio capture inactive</span>
+          <button id="viz-enable-audio-btn" class="viz-enable-btn">Enable Live Audio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 9: AMBIENT MODE MINIMAL NOW-PLAYING                           -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <section id="ambient-now-playing" class="ambient-now-playing glass-surface">
+      <img id="ambient-art" class="ambient-art" alt="" />
+      <div class="ambient-meta">
+        <div id="ambient-title" class="ambient-title"></div>
+        <div id="ambient-artist" class="ambient-artist"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 10: REFINED COMPACT FLOATING BOTTOM MUSIC PLAYER              -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <footer id="dock-wrapper" class="dock-wrapper">
+      <!-- Floating Mode Selector Popover -->
+      <div id="mode-popover" class="mode-popover glass-surface hidden" role="menu">
+        <button class="mode-opt" data-mode="cinematic">
+          <span class="mode-opt-icon">✦</span>
+          <span class="mode-opt-copy"><strong>Cinematic</strong><small>Music Video, Spherical Lyrics &amp; Queue</small></span>
+          <kbd>1</kbd>
+        </button>
+        <button class="mode-opt" data-mode="coverflow">
+          <span class="mode-opt-icon">◫</span>
+          <span class="mode-opt-copy"><strong>Cover Flow</strong><small>3D Spatial Album Browsing</small></span>
+          <kbd>2</kbd>
+        </button>
+        <button class="mode-opt" data-mode="minimal">
+          <span class="mode-opt-icon">◎</span>
+          <span class="mode-opt-copy"><strong>Minimal</strong><small>Video, Clock &amp; Spherical Lyrics Only</small></span>
+          <kbd>3</kbd>
+        </button>
+        <button class="mode-opt" data-mode="visualizer">
+          <span class="mode-opt-icon">〰</span>
+          <span class="mode-opt-copy"><strong>Visualizer</strong><small>Live FFT Audio Spectrum</small></span>
+          <kbd>4</kbd>
+        </button>
+        <button class="mode-opt" data-mode="ambient">
+          <span class="mode-opt-icon">◯</span>
+          <span class="mode-opt-copy"><strong>Ambient</strong><small>Pure Cinema Backdrop &amp; Clock</small></span>
+          <kbd>5</kbd>
+        </button>
+      </div>
+
+      <div id="playback-dock" class="playback-dock glass-surface">
+        <!-- Zone A: Track Thumbnail & Info -->
+        <div class="dock-left">
+          <div class="dock-thumb-wrap">
+            <img id="dock-art" class="dock-art" alt="" />
+            <div id="dock-art-fallback" class="dock-art-fallback">♪</div>
+          </div>
+          <div class="dock-meta">
+            <div id="dock-title" class="dock-title">YouTube Music</div>
+            <div id="dock-artist" class="dock-artist">Ready</div>
+          </div>
+        </div>
+
+        <!-- Zone B: Transport Controls + Scrubbable Progress Bar -->
+        <div class="dock-center">
+          <div class="dock-transport">
+            <button id="btn-shuffle" class="dock-icon-btn dock-sub-btn" title="Shuffle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            </button>
+            <button id="btn-prev" class="dock-icon-btn" title="Previous Track (←)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.2v14H6V5zm3.6 7 9.4 6.5V5.5L9.6 12z"/></svg>
+            </button>
+            <button id="btn-play" class="dock-play-btn" title="Play / Pause (Space)">
+              <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 4.8v14.4L19.5 12 7.5 4.8z"/></svg>
+              <svg id="icon-pause" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.4" height="15" rx="1.2"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.2"/></svg>
+            </button>
+            <button id="btn-next" class="dock-icon-btn" title="Next Track (→)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15.8 5H18v14h-2.2V5zM5 18.5 14.4 12 5 5.5v13z"/></svg>
+            </button>
+            <button id="btn-repeat" class="dock-icon-btn dock-sub-btn" title="Repeat">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              <span id="repeat-one-badge" class="repeat-one-badge hidden">1</span>
+            </button>
+          </div>
+
+          <div class="dock-progress-row">
+            <span id="time-elapsed" class="dock-time">0:00</span>
+            <div id="progress-track" class="progress-track" role="slider" aria-label="Playback progress" tabindex="0">
+              <div class="progress-rail">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+              <div id="progress-thumb" class="progress-thumb"></div>
+            </div>
+            <span id="time-remaining" class="dock-time dock-time-right" title="Click to toggle remaining / total time">0:00</span>
+          </div>
+        </div>
+
+        <!-- Zone C: Volume + Library + Queue + CoverFlow + Modes + Studio + Fullscreen -->
+        <div class="dock-right">
+          <div class="dock-volume">
+            <button id="btn-mute" class="dock-icon-btn dock-util-btn" title="Mute / Unmute">
+              <svg id="icon-vol-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <svg id="icon-vol-off" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+            <div id="volume-track" class="volume-track" role="slider" aria-label="Volume" tabindex="0">
+              <div class="volume-rail">
+                <div id="volume-fill" class="volume-fill"></div>
+              </div>
+              <div id="volume-thumb" class="volume-thumb"></div>
+            </div>
+          </div>
+
+          <div class="dock-divider"></div>
+
+          <div class="dock-utils">
+            <button id="btn-library-toggle" class="dock-icon-btn dock-util-btn" title="Library, Liked Songs &amp; Search (⌘K)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <button id="btn-queue-toggle" class="dock-icon-btn dock-util-btn" title="Toggle Spatial Playlist (Q)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+            </button>
+            <button id="btn-coverflow-toggle" class="dock-icon-btn dock-util-btn" title="Toggle Cover Flow (2)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 7v10"/><path d="M21 7v10"/></svg>
+            </button>
+            <button id="btn-mode-menu" class="dock-icon-btn dock-util-btn" title="Viewing Modes (1–5)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            </button>
+            <button id="btn-customize" class="dock-icon-btn dock-util-btn" title="AURA Studio &amp; Settings (⌘,)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <button id="btn-fullscreen" class="dock-icon-btn dock-util-btn" title="Toggle Fullscreen (F / Esc)">
+              <svg id="icon-fs-enter" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              <svg id="icon-fs-exit" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 11: SLIDE-OVER AURA STUDIO & PREFERENCES DRAWER               -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="customizer-drawer" class="customizer-drawer glass-surface hidden" aria-label="AURA Studio">
+      <div class="drawer-head">
+        <div>
+          <h3 class="drawer-title">AURA Studio</h3>
+          <p class="drawer-sub">Video, Spherical Lyrics, Lighting &amp; Account</p>
+        </div>
+        <button id="drawer-close-btn" class="dock-icon-btn" title="Close">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- YouTube Music Account & Source -->
+        <section class="drawer-section">
+          <div class="drawer-section-title">YouTube Music</div>
+          <div class="drawer-status-box">
+            <div class="drawer-status-line">
+              <span id="drawer-conn-dot" class="conn-dot"></span>
+              <span id="drawer-conn-text">YouTube Music Ready</span>
+            </div>
+            <label class="toggle-row">
+              <span>Fullscreen Music Video Background</span>
+              <input type="checkbox" id="pref-video-bg" />
+            </label>
+            <label class="toggle-row">
+              <span>Also Sync Chrome Extension</span>
+              <input type="checkbox" id="pref-chrome-sync" />
+            </label>
+            <div class="drawer-btn-row" style="margin-top:8px">
+              <button id="drawer-ytm-account" class="aura-btn aura-btn-primary">YouTube Music Account</button>
+              <button id="drawer-toggle-preview" class="aura-btn aura-btn-ghost">Showcase Preview</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Spherical Typography & Ambient Lighting -->
+        <section class="drawer-section">
+          <div class="drawer-section-title">Spherical Lyrics &amp; Edge Lighting</div>
+          <label class="toggle-row">
+            <span>Animated Ambient Edge Lighting</span>
+            <input type="checkbox" id="pref-edge" />
+          </label>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Edge Lighting Intensity</span>
+              <span id="pref-edge-val">78%</span>
+            </div>
+            <input type="range" id="pref-edge-intensity" min="0" max="140" value="78" />
+          </div>
+          <div class="edge-color-row">
+            <div class="slider-label">
+              <span>Edge Glow Color</span>
+              <span id="pref-edge-color-label">Auto</span>
+            </div>
+            <div class="edge-color-swatches" id="pref-edge-swatches">
+              <button type="button" class="edge-swatch edge-swatch-auto" data-color="auto" title="Match Album Color">Auto</button>
+              <button type="button" class="edge-swatch" data-color="#38bdf8" style="--sw:#38bdf8" title="Cyan"></button>
+              <button type="button" class="edge-swatch" data-color="#f59e0b" style="--sw:#f59e0b" title="Amber Gold"></button>
+              <button type="button" class="edge-swatch" data-color="#f43f5e" style="--sw:#f43f5e" title="Crimson Rose"></button>
+              <button type="button" class="edge-swatch" data-color="#a855f7" style="--sw:#a855f7" title="Violet"></button>
+              <button type="button" class="edge-swatch" data-color="#10b981" style="--sw:#10b981" title="Emerald"></button>
+              <button type="button" class="edge-swatch" data-color="#ffffff" style="--sw:#ffffff" title="Pure White"></button>
+              <label class="edge-color-picker-wrap" title="Custom Color">
+                <input type="color" id="pref-edge-color-picker" value="#38bdf8" />
+              </label>
+            </div>
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Spherical Curvature</span>
+              <span id="pref-sphere-curv-val">76%</span>
+            </div>
+            <input type="range" id="pref-sphere-curv" min="25" max="115" value="76" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Center Bulge Depth</span>
+              <span id="pref-sphere-bulge-val">58%</span>
+            </div>
+            <input type="range" id="pref-sphere-bulge" min="15" max="95" value="58" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Lyrics Sync Offset</span>
+              <span id="pref-lyrics-offset-val">0.0s</span>
+            </div>
+            <input type="range" id="pref-lyrics-offset" min="-20" max="20" value="0" />
+          </div>
+          <label class="toggle-row">
+            <span>Live Audio Capture (Beat / FFT)</span>
+            <input type="checkbox" id="pref-audio" />
+          </label>
+          <div id="pref-audio-detail" class="drawer-micro-note"></div>
+        </section>
+
+        <!-- Custom Background Assignment -->
+        <section class="drawer-section">
+          <div class="drawer-section-title">Custom Wallpapers (Photo or Video)</div>
+          <div class="bg-assign-grid">
+            <button id="assign-artist-btn" class="assign-btn">
+              <span>Artist</span>
+              <small id="assign-artist-label">Current artist</small>
+            </button>
+            <button id="assign-album-btn" class="assign-btn">
+              <span>Album</span>
+              <small id="assign-album-label">Current album</small>
+            </button>
+            <button id="assign-track-btn" class="assign-btn">
+              <span>Track</span>
+              <small id="assign-track-label">Current track</small>
+            </button>
+            <button id="assign-global-btn" class="assign-btn">
+              <span>Global Default</span>
+              <small>Fallback wallpaper</small>
+            </button>
+          </div>
+          <div id="custom-mappings-list" class="custom-mappings-list"></div>
+        </section>
+
+        <!-- Display & Performance -->
+        <section class="drawer-section">
+          <div class="drawer-section-title">Display &amp; Apple Silicon Efficiency</div>
+          <label class="toggle-row">
+            <span>Cursor 3D Parallax</span>
+            <input type="checkbox" id="pref-parallax" />
+          </label>
+          <label class="toggle-row">
+            <span>Subtle Film Grain</span>
+            <input type="checkbox" id="pref-grain" />
+          </label>
+          <label class="toggle-row">
+            <span>24-Hour Clock</span>
+            <input type="checkbox" id="pref-24h" />
+          </label>
+          <label class="toggle-row">
+            <span>Battery Saver Mode (30 FPS Cap)</span>
+            <input type="checkbox" id="pref-battery" />
+          </label>
+          <label class="toggle-row">
+            <span>Reduced Motion</span>
+            <input type="checkbox" id="pref-reduced" />
+          </label>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Background Contrast Scrim</span>
+              <span id="pref-dim-val">24%</span>
+            </div>
+            <input type="range" id="pref-dim" min="0" max="65" value="24" />
+          </div>
+        </section>
+
+        <!-- macOS System -->
+        <section class="drawer-section">
+          <div class="drawer-section-title">macOS Integration</div>
+          <label class="toggle-row">
+            <span>Launch at Login</span>
+            <input type="checkbox" id="pref-login" />
+          </label>
+          <label class="toggle-row">
+            <span>Auto-Activate After Inactivity</span>
+            <input type="checkbox" id="pref-idle" />
+          </label>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Inactivity Threshold</span>
+              <span id="pref-idle-val">3 min</span>
+            </div>
+            <input type="range" id="pref-idle-min" min="1" max="30" value="3" />
+          </div>
+          <div class="drawer-btn-row" style="margin-top:8px">
+            <button id="drawer-reveal-ext" class="aura-btn aura-btn-ghost">Reveal Chrome Extension</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- LAYER 12: STANDALONE YOUTUBE MUSIC LIBRARY & SEARCH MODAL           -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="library-backdrop" class="drawer-backdrop hidden"></div>
+    <section id="library-modal" class="library-modal glass-surface hidden" aria-label="YouTube Music Library">
+      <div class="lib-header">
+        <form id="library-search-form" class="lib-search-form">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="library-search-input" class="lib-search-input" type="text" placeholder="Search songs, artists, albums, or playlists on YouTube Music…" autocomplete="off" />
+        </form>
+        <div class="lib-header-actions">
+          <button id="library-account-btn" class="aura-btn aura-btn-ghost">Account</button>
+          <button id="library-close-btn" class="dock-icon-btn" title="Close (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div id="library-tabs" class="lib-tabs">
+        <button class="lib-tab active" data-section="liked">♥ Liked Songs</button>
+        <button class="lib-tab" data-section="playlists">Playlists</button>
+        <button class="lib-tab" data-section="home">Home &amp; Quick Picks</button>
+        <button class="lib-tab" data-section="history">Recently Played</button>
+      </div>
+
+      <div id="library-signin-banner" class="lib-signin-banner hidden">
+        <div>
+          <strong>Sign in once — no Chrome needed</strong>
+          <p>Sign into your Google account on YouTube Music to access your Liked Songs, Playlists, and Music Videos.</p>
+        </div>
+        <button id="library-signin-btn" class="aura-btn aura-btn-primary">Sign In to YouTube Music</button>
+      </div>
+
+      <div class="lib-subhead">
+        <button id="library-back-btn" class="lib-back-btn hidden">← Back</button>
+        <h4 id="library-heading" class="lib-heading">Liked Songs</h4>
+      </div>
+
+      <div class="lib-content">
+        <div id="library-loading" class="lib-status-msg hidden">Loading from YouTube Music…</div>
+        <div id="library-empty" class="lib-status-msg hidden"></div>
+        <div id="library-collections" class="lib-collections hidden"></div>
+        <div id="library-tracks" class="lib-tracks hidden"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script type="module" src="/ui/js/app.js"></script>
+</body>
+</html>
